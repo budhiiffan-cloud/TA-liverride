@@ -1,0 +1,15 @@
+# Both functions verify their own credentials, before accessing private data.
+[auth]
+site_url = "liverride://auth-callback"
+additional_redirect_urls = ["liverride://auth-callback"]
+
+[functions.firebase-auth-bridge]
+verify_jwt = false
+
+[functions.send-push-notification]
+verify_jwt = false
+
+# Pre-login requests use the project's public anon JWT. Gateway verification
+# remains enabled; passwords are additionally verified by the Auth provider.
+[functions.email-auth]
+verify_jwt = true

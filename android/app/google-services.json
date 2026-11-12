@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "306060775923",
+    "project_id": "liveride-fluter",
+    "storage_bucket": "liveride-fluter.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:306060775923:android:85d754e5486c7770cf0286",
+        "android_client_info": {
+          "package_name": "com.example.liverride"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBVzJ_AETtPqK3xg8cz4H9mfsil_wS8rfQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
