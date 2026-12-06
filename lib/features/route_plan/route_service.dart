@@ -33,27 +33,46 @@ class RouteService {
       return RouteResult(checkpoints, usesRoads: false);
     }
     final fallback = RouteResult(checkpoints, usesRoads: false);
-    RouteResult useFallback(String reason) {
-      if (kDebugMode) {
-        debugPrint(
-          'route_geometry source=fallback reason=$reason points=${checkpoints.length}',
-        );
-      }
-      return fallback;
-    }
 
     http.Client? ownedClient;
     try {
+      final requestClient = client ?? (ownedClient = http.Client());
+
+      // 1. Coba OpenRouteService terlebih dahulu jika API key tersedia.
       final key = apiKey ?? MapConfig.orsApiKey;
-      if (key.isEmpty) {
-        return useFallback('missing_key');
+      if (key.isNotEmpty) {
+        final orsResult = await _tryOrs(requestClient, key, checkpoints);
+        if (orsResult != null) return orsResult;
       }
+
+      // 2. Cadangan otomatis: OSRM (Open Source Routing Machine, gratis tanpa API key).
+      final osrmResult = await _tryOsrm(requestClient, checkpoints);
+      if (osrmResult != null) return osrmResult;
+
+      if (kDebugMode) {
+        debugPrint(
+          'route_geometry source=fallback reason=all_providers_failed points=${checkpoints.length}',
+        );
+      }
+      return fallback;
+    } catch (_) {
+      return fallback;
+    } finally {
+      ownedClient?.close();
+    }
+  }
+
+  Future<RouteResult?> _tryOrs(
+    http.Client requestClient,
+    String key,
+    List<LatLng> checkpoints,
+  ) async {
+    try {
       final body = jsonEncode({
         'coordinates': checkpoints
             .map((point) => [point.longitude, point.latitude])
             .toList(),
       });
-      final requestClient = client ?? (ownedClient = http.Client());
       final response = await requestClient
           .post(
             Uri.parse(MapConfig.openRouteServiceUrl),
@@ -65,28 +84,22 @@ class RouteService {
             body: body,
           )
           .timeout(const Duration(seconds: 15));
-      if (response.statusCode != 200) {
-        return useFallback('http_${response.statusCode}');
-      }
+      if (response.statusCode != 200) return null;
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       final features = data['features'] as List<dynamic>?;
-      if (features == null || features.isEmpty) {
-        return useFallback('no_features');
-      }
+      if (features == null || features.isEmpty) return null;
       final feature = features.first as Map<String, dynamic>;
       final properties = feature['properties'] as Map<String, dynamic>?;
       final summary = properties?['summary'] as Map<String, dynamic>?;
       final geometry = feature['geometry'] as Map<String, dynamic>?;
       final coordinates = geometry?['coordinates'] as List<dynamic>?;
-      if (coordinates == null || coordinates.length < 2) {
-        return useFallback('no_geometry');
-      }
+      if (coordinates == null || coordinates.length < 2) return null;
       final points = coordinates.map((raw) {
         final pair = raw as List<dynamic>;
         return LatLng((pair[1] as num).toDouble(), (pair[0] as num).toDouble());
       }).toList();
       if (kDebugMode) {
-        debugPrint('route_geometry source=roads points=${points.length}');
+        debugPrint('route_geometry source=ors points=${points.length}');
       }
       return RouteResult(
         points,
@@ -95,9 +108,48 @@ class RouteService {
         durationSeconds: (summary?['duration'] as num?)?.round(),
       );
     } catch (_) {
-      return useFallback('request_or_decode_error');
-    } finally {
-      ownedClient?.close();
+      return null;
+    }
+  }
+
+  Future<RouteResult?> _tryOsrm(
+    http.Client requestClient,
+    List<LatLng> checkpoints,
+  ) async {
+    try {
+      final coordsParam = checkpoints
+          .map((point) => '${point.longitude},${point.latitude}')
+          .join(';');
+      final uri = Uri.parse(
+        '${MapConfig.osrmUrl}/$coordsParam?overview=full&geometries=geojson',
+      );
+      final response = await requestClient
+          .get(uri)
+          .timeout(const Duration(seconds: 15));
+      if (response.statusCode != 200) return null;
+      final data = jsonDecode(response.body) as Map<String, dynamic>;
+      if (data['code'] != 'Ok') return null;
+      final routes = data['routes'] as List<dynamic>?;
+      if (routes == null || routes.isEmpty) return null;
+      final route = routes.first as Map<String, dynamic>;
+      final geometry = route['geometry'] as Map<String, dynamic>?;
+      final coordinates = geometry?['coordinates'] as List<dynamic>?;
+      if (coordinates == null || coordinates.length < 2) return null;
+      final points = coordinates.map((raw) {
+        final pair = raw as List<dynamic>;
+        return LatLng((pair[1] as num).toDouble(), (pair[0] as num).toDouble());
+      }).toList();
+      if (kDebugMode) {
+        debugPrint('route_geometry source=osrm points=${points.length}');
+      }
+      return RouteResult(
+        points,
+        usesRoads: true,
+        distanceMeters: (route['distance'] as num?)?.toDouble(),
+        durationSeconds: (route['duration'] as num?)?.round(),
+      );
+    } catch (_) {
+      return null;
     }
   }
 }

@@ -64,6 +64,40 @@ void main() {
     },
   );
 
+  test('berhasil mengambil geometri jalan dari OSRM jika ORS gagal', () async {
+    final client = MockClient((request) async {
+      if (request.url.host.contains('openrouteservice')) {
+        return http.Response('Unauthorized', 401);
+      }
+      return http.Response(
+        jsonEncode({
+          'code': 'Ok',
+          'routes': [
+            {
+              'distance': 8320.5,
+              'duration': 745.0,
+              'geometry': {
+                'coordinates': [
+                  [106.8, -6.2],
+                  [106.82, -6.22],
+                  [106.9, -6.3],
+                ],
+              },
+            },
+          ],
+        }),
+        200,
+      );
+    });
+    final result = await RouteService(client: client).routeFor(checkpoints);
+    expect(result.usesRoads, isTrue);
+    expect(result.coordinates, hasLength(3));
+    expect(result.coordinates[1].latitude, -6.22);
+    expect(result.coordinates[1].longitude, closeTo(106.82, 0.000001));
+    expect(result.distanceMeters, closeTo(8320.5, 0.000001));
+    expect(result.durationSeconds, 745);
+  });
+
   test('kembali ke garis antar checkpoint ketika API gagal', () async {
     final client = MockClient(
       (_) async => http.Response('Batas permintaan', 429),

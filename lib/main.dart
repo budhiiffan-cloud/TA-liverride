@@ -10,6 +10,7 @@ import 'core/navigation/navigation_observer.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_service.dart';
 import 'features/auth/auth_gate.dart';
+import 'features/splash/animated_splash_screen.dart';
 
 final appNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -56,7 +57,7 @@ class MyApp extends StatelessWidget {
         themeAnimationDuration: const Duration(milliseconds: 350),
         themeAnimationCurve: Curves.easeInOutCubic,
         navigatorObservers: [appRouteObserver],
-        home: const AuthGate(),
+        home: const SplashGate(next: AuthGate()),
       );
     },
   );

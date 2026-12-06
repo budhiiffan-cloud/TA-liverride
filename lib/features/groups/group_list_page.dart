@@ -130,7 +130,6 @@ class _GroupListPageState extends State<GroupListPage> {
     if (_selectedFilter == _GroupFilter.popular) {
       groups.sort((a, b) => b.memberCount.compareTo(a.memberCount));
     }
-    // Lokasi grup belum terstruktur, jadi filter daerah mempertahankan semua.
     return groups;
   }
 
@@ -307,12 +306,11 @@ class _GroupListPageState extends State<GroupListPage> {
   );
 }
 
-enum _GroupFilter { all, local, popular }
+enum _GroupFilter { all, popular }
 
 extension on _GroupFilter {
   String get label => switch (this) {
     _GroupFilter.all => 'Semua',
-    _GroupFilter.local => 'Daerah Saya',
     _GroupFilter.popular => 'Populer',
   };
 }
