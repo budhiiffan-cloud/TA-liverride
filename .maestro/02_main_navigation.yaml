@@ -1,0 +1,44 @@
+appId: com.example.liverride
+---
+# Prasyarat: aplikasi sudah dalam keadaan login atau dijalankan dengan parameter login.
+- launchApp
+- tapOn:
+    point: "50%,50%"
+    optional: true
+- extendedWaitUntil:
+    visible: "Menu Cepat"
+    timeout: 10000
+
+- assertVisible: "LiveRide"
+- assertVisible: "Grup Touring[\\s\\S]*"
+- assertVisible: "Riwayat[\\s\\S]*"
+- scrollUntilVisible:
+    element: "Statistik[\\s\\S]*"
+    direction: DOWN
+- assertVisible: "Statistik[\\s\\S]*"
+
+# Uji tab Grup
+- tapOn: "Grup\\nTab 2 of 4"
+- extendedWaitUntil:
+    visible: "Grup.*"
+    timeout: 5000
+
+# Uji tab Peta
+- tapOn: "Peta\\nTab 3 of 4"
+- extendedWaitUntil:
+    visible: "Peta.*"
+    timeout: 5000
+
+# Uji tab Profil & Pengaturan
+- tapOn: "Profil\\nTab 4 of 4"
+- scrollUntilVisible:
+    element: "Konfigurasi Ride Talk[\\s\\S]*"
+    direction: DOWN
+- assertVisible: "Konfigurasi Ride Talk[\\s\\S]*"
+
+# Kembali ke Beranda
+- tapOn: "Beranda\\nTab 1 of 4"
+- scrollUntilVisible:
+    element: "Menu Cepat"
+    direction: UP
+- assertVisible: "Menu Cepat"

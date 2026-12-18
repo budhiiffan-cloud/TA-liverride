@@ -1,0 +1,65 @@
+appId: com.example.liverride
+---
+- launchApp
+# Melewati AnimatedSplashScreen (durasi 5 detik atau tap untuk langsung lanjut)
+- tapOn:
+    point: "50%,50%"
+    optional: true
+- extendedWaitUntil:
+    visible: "Selamat datang kembali|Menu Cepat"
+    timeout: 10000
+
+# Alur 1: Jika berada di halaman Login
+- runFlow:
+    when:
+      visible: "Selamat datang kembali"
+    commands:
+      - assertVisible: "Email"
+      - assertVisible: "Kata Sandi"
+      - assertVisible: "Masuk ke LiveRide"
+      - assertVisible: "Daftar sekarang"
+
+      # Uji validasi form kosong
+      - tapOn: "Masuk ke LiveRide"
+      - assertVisible: "Email wajib diisi."
+      - assertVisible: "Kata sandi wajib diisi."
+
+      # Uji navigasi ke halaman Daftar
+      - scrollUntilVisible:
+          element: "Daftar sekarang"
+          direction: DOWN
+      - tapOn: "Daftar sekarang"
+      - assertVisible: "Buat akun Liverride"
+      - back
+
+      # Uji navigasi ke halaman Lupa Password
+      - tapOn: "Lupa Password?"
+      - assertVisible: "Lupa Password"
+      - back
+      - assertVisible: "Selamat datang kembali"
+
+# Alur 2: Jika sudah dalam kondisi login (Beranda)
+- runFlow:
+    when:
+      visible: "Menu Cepat"
+    commands:
+      - assertVisible: "LiveRide"
+      - assertVisible: "Grup Touring[\\s\\S]*"
+      - assertVisible: "Riwayat[\\s\\S]*"
+      - scrollUntilVisible:
+          element: "Statistik[\\s\\S]*"
+          direction: DOWN
+      - assertVisible: "Statistik[\\s\\S]*"
+      - assertVisible: "Akun & Kendaraan[\\s\\S]*"
+
+      # Uji buka menu Statistik lalu kembali
+      - tapOn: "Statistik[\\s\\S]*"
+      - assertVisible: "Statistik"
+      - back
+
+      # Uji navigasi antar tab BottomNavigationBar
+      - tapOn: "Grup\\nTab 2 of 4"
+      - tapOn: "Peta\\nTab 3 of 4"
+      - tapOn: "Profil\\nTab 4 of 4"
+      - tapOn: "Beranda\\nTab 1 of 4"
+      - assertVisible: "Menu Cepat"
